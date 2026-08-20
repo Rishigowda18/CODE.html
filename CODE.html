@@ -1,0 +1,1385 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Future Home VR Experience</title>
+
+    <!-- A-Frame -->
+    <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+
+    <!-- A-Frame Extras -->
+    <script src="https://cdn.jsdelivr.net/npm/aframe-extras@7.5.0/dist/aframe-extras.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #050505;
+            overflow: hidden;
+        }
+
+        #ui {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            width: 330px;
+            z-index: 100;
+            color: white;
+            background: rgba(0, 0, 0, 0.75);
+            padding: 20px;
+            border-radius: 18px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        #ui h1 {
+            margin: 0 0 8px 0;
+            font-size: 22px;
+        }
+
+        #ui p {
+            margin: 6px 0;
+            color: #cccccc;
+            font-size: 13px;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 8px;
+            padding: 11px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            background: white;
+            color: black;
+        }
+
+        button:hover {
+            transform: scale(1.02);
+        }
+
+        .room-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 7px;
+            margin-top: 10px;
+        }
+
+        .room-buttons button {
+            margin: 0;
+            font-size: 12px;
+        }
+
+        #infoPanel {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            color: white;
+            background: rgba(0,0,0,0.75);
+            padding: 12px 22px;
+            border-radius: 30px;
+            font-size: 14px;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        #vrMessage {
+            color: #8fffd0;
+            margin-top: 10px;
+            font-size: 12px;
+        }
+
+        @media (max-width: 600px) {
+            #ui {
+                width: 260px;
+                padding: 14px;
+            }
+
+            #ui h1 {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- =========================================================
+     USER INTERFACE
+========================================================= -->
+
+<div id="ui">
+
+    <h1>🏠 Future Home VR</h1>
+
+    <p>
+        Explore your future home before it is built.
+    </p>
+
+    <p>
+        Walk through rooms, inspect furniture,
+        change lighting and customize walls.
+    </p>
+
+    <button onclick="enterVR()">
+        🥽 ENTER VR
+    </button>
+
+    <button onclick="toggleLights()">
+        💡 Toggle Lights
+    </button>
+
+    <button onclick="changeWalls()">
+        🎨 Change Wall Color
+    </button>
+
+    <button onclick="showMeasurements()">
+        📏 Show Measurements
+    </button>
+
+    <button onclick="resetHome()">
+        🔄 Reset Home
+    </button>
+
+    <div class="room-buttons">
+
+        <button onclick="goToRoom('living')">
+            🛋️ Living
+        </button>
+
+        <button onclick="goToRoom('kitchen')">
+            🍳 Kitchen
+        </button>
+
+        <button onclick="goToRoom('bedroom')">
+            🛏️ Bedroom
+        </button>
+
+        <button onclick="goToRoom('bathroom')">
+            🚿 Bathroom
+        </button>
+
+        <button onclick="goToRoom('garden')">
+            🌳 Garden
+        </button>
+
+        <button onclick="goToRoom('entrance')">
+            🚪 Entrance
+        </button>
+
+    </div>
+
+    <div id="vrMessage">
+        Quest: use thumbsticks to move and controllers to interact.
+    </div>
+
+</div>
+
+<div id="infoPanel">
+    Future Home Preview • VR Ready
+</div>
+
+
+<!-- =========================================================
+     A-FRAME SCENE
+========================================================= -->
+
+<a-scene
+    background="color: #101820"
+    renderer="colorManagement: true; physicallyCorrectLights: true"
+    fog="type: exponential; color: #101820; density: 0.015"
+    vr-mode-ui="enabled: true"
+    device-orientation-permission-ui="enabled: true"
+    loading-screen="dotsColor: white; backgroundColor: #101820">
+
+
+    <!-- =====================================================
+         ASSETS
+    ====================================================== -->
+
+    <a-assets>
+
+        <!-- Wooden texture -->
+        <img
+            id="woodTexture"
+            src="https://cdn.aframe.io/a-painter/images/floor.jpg">
+
+        <!-- Sky -->
+        <img
+            id="skyTexture"
+            src="https://cdn.aframe.io/360-image-gallery-boilerplate/img/sechelt.jpg">
+
+    </a-assets>
+
+
+    <!-- =====================================================
+         SKY
+    ====================================================== -->
+
+    <a-sky
+        color="#91b7d1">
+    </a-sky>
+
+
+    <!-- =====================================================
+         LIGHTING
+    ====================================================== -->
+
+    <a-entity id="lights">
+
+        <a-light
+            type="ambient"
+            intensity="0.65"
+            color="#ffffff">
+        </a-light>
+
+        <a-light
+            id="mainLight"
+            type="directional"
+            position="0 8 2"
+            intensity="1.3"
+            castShadow="true">
+        </a-light>
+
+        <!-- Living room lights -->
+
+        <a-light
+            class="roomLight"
+            type="point"
+            position="-4 3 -2"
+            intensity="2"
+            distance="8"
+            color="#fff2d0">
+        </a-light>
+
+        <a-light
+            class="roomLight"
+            type="point"
+            position="4 3 -2"
+            intensity="2"
+            distance="8"
+            color="#fff2d0">
+        </a-light>
+
+        <!-- Kitchen -->
+
+        <a-light
+            class="roomLight"
+            type="point"
+            position="5 3 4"
+            intensity="2"
+            distance="7"
+            color="#dff3ff">
+        </a-light>
+
+        <!-- Bedroom -->
+
+        <a-light
+            class="roomLight"
+            type="point"
+            position="-5 3 5"
+            intensity="1.5"
+            distance="7"
+            color="#ffd8c2">
+        </a-light>
+
+    </a-entity>
+
+
+    <!-- =====================================================
+         GROUND
+    ====================================================== -->
+
+    <a-plane
+        rotation="-90 0 0"
+        width="30"
+        height="30"
+        color="#263238"
+        material="roughness: 0.8">
+    </a-plane>
+
+
+    <!-- =====================================================
+         HOUSE FLOOR
+    ====================================================== -->
+
+    <a-box
+        position="0 0.05 0"
+        width="18"
+        height="0.1"
+        depth="14"
+        color="#d9d9d9">
+    </a-box>
+
+
+    <!-- =====================================================
+         WALLS
+    ====================================================== -->
+
+    <!-- Back wall -->
+
+    <a-box
+        class="wall"
+        position="0 2.5 -7"
+        width="18"
+        height="5"
+        depth="0.2"
+        color="#eeeeee">
+    </a-box>
+
+
+    <!-- Left wall -->
+
+    <a-box
+        class="wall"
+        position="-9 2.5 0"
+        width="0.2"
+        height="5"
+        depth="14"
+        color="#eeeeee">
+    </a-box>
+
+
+    <!-- Right wall -->
+
+    <a-box
+        class="wall"
+        position="9 2.5 0"
+        width="0.2"
+        height="5"
+        depth="14"
+        color="#eeeeee">
+    </a-box>
+
+
+    <!-- =====================================================
+         ROOM DIVIDERS
+    ====================================================== -->
+
+    <!-- Living / Kitchen divider -->
+
+    <a-box
+        class="wall"
+        position="3 2.5 -1"
+        width="0.2"
+        height="5"
+        depth="7"
+        color="#eeeeee">
+    </a-box>
+
+
+    <!-- Bedroom divider -->
+
+    <a-box
+        class="wall"
+        position="-3 2.5 2.5"
+        width="0.2"
+        height="5"
+        depth="5"
+        color="#eeeeee">
+    </a-box>
+
+
+    <!-- Bathroom divider -->
+
+    <a-box
+        class="wall"
+        position="5.5 2.5 5"
+        width="7"
+        height="5"
+        depth="0.2"
+        color="#eeeeee">
+    </a-box>
+
+
+    <!-- =====================================================
+         WINDOWS
+    ====================================================== -->
+
+    <a-box
+        position="-5 2.5 -6.82"
+        width="4"
+        height="2.5"
+        depth="0.08"
+        color="#4fc3f7"
+        material="transparent: true; opacity: 0.55; metalness: 0.2; roughness: 0.1">
+    </a-box>
+
+    <a-box
+        position="5 2.5 -6.82"
+        width="4"
+        height="2.5"
+        depth="0.08"
+        color="#4fc3f7"
+        material="transparent: true; opacity: 0.55; metalness: 0.2; roughness: 0.1">
+    </a-box>
+
+
+    <!-- Window frames -->
+
+    <a-box
+        position="-5 2.5 -6.7"
+        width="0.08"
+        height="2.6"
+        depth="0.1"
+        color="#333333">
+    </a-box>
+
+    <a-box
+        position="-3 2.5 -6.7"
+        width="0.08"
+        height="2.6"
+        depth="0.1"
+        color="#333333">
+    </a-box>
+
+
+    <!-- =====================================================
+         LIVING ROOM
+    ====================================================== -->
+
+    <a-text
+        value="LIVING ROOM"
+        position="-5 3.8 -6.65"
+        align="center"
+        width="5"
+        color="#222222">
+    </a-text>
+
+
+    <!-- Sofa -->
+
+    <a-box
+        position="-5 0.9 -3"
+        width="5"
+        height="1"
+        depth="1.5"
+        color="#37474f">
+    </a-box>
+
+    <a-box
+        position="-5 1.7 -3.65"
+        width="5"
+        height="1.5"
+        depth="0.5"
+        color="#455a64">
+    </a-box>
+
+
+    <!-- Sofa cushions -->
+
+    <a-box
+        position="-6.5 1.25 -2.7"
+        width="1.1"
+        height="0.25"
+        depth="0.8"
+        color="#90a4ae">
+    </a-box>
+
+    <a-box
+        position="-5 1.25 -2.7"
+        width="1.1"
+        height="0.25"
+        depth="0.8"
+        color="#90a4ae">
+    </a-box>
+
+    <a-box
+        position="-3.5 1.25 -2.7"
+        width="1.1"
+        height="0.25"
+        depth="0.8"
+        color="#90a4ae">
+    </a-box>
+
+
+    <!-- Coffee table -->
+
+    <a-box
+        position="-5 0.65 -0.8"
+        width="3"
+        height="0.3"
+        depth="1.5"
+        color="#8d6e63">
+    </a-box>
+
+    <a-cylinder
+        position="-6.1 0.3 -0.8"
+        radius="0.15"
+        height="0.6"
+        color="#555555">
+    </a-cylinder>
+
+    <a-cylinder
+        position="-3.9 0.3 -0.8"
+        radius="0.15"
+        height="0.6"
+        color="#555555">
+    </a-cylinder>
+
+
+    <!-- TV -->
+
+    <a-box
+        position="-5 2.4 0"
+        width="4"
+        height="2.2"
+        depth="0.15"
+        color="#111111">
+    </a-box>
+
+    <a-box
+        position="-5 2.4 -0.1"
+        width="3.7"
+        height="1.9"
+        depth="0.05"
+        color="#1976d2">
+    </a-box>
+
+
+    <!-- =====================================================
+         KITCHEN
+    ====================================================== -->
+
+    <a-text
+        value="SMART KITCHEN"
+        position="6 3.8 -6.65"
+        align="center"
+        width="5"
+        color="#222222">
+    </a-text>
+
+
+    <!-- Kitchen counter -->
+
+    <a-box
+        position="6 1.2 -4.5"
+        width="5"
+        height="2"
+        depth="1"
+        color="#455a64">
+    </a-box>
+
+    <a-box
+        position="6 2.25 -4.5"
+        width="5.2"
+        height="0.15"
+        depth="1.1"
+        color="#eeeeee">
+    </a-box>
+
+
+    <!-- Island -->
+
+    <a-box
+        position="5.5 1.1 -1.8"
+        width="3.5"
+        height="1.8"
+        depth="1.3"
+        color="#546e7a">
+    </a-box>
+
+    <a-box
+        position="5.5 2.05 -1.8"
+        width="3.7"
+        height="0.15"
+        depth="1.5"
+        color="#eeeeee">
+    </a-box>
+
+
+    <!-- Kitchen stools -->
+
+    <a-cylinder
+        position="4.2 0.75 -1.8"
+        radius="0.35"
+        height="1.5"
+        color="#212121">
+    </a-cylinder>
+
+    <a-cylinder
+        position="6.8 0.75 -1.8"
+        radius="0.35"
+        height="1.5"
+        color="#212121">
+    </a-cylinder>
+
+
+    <!-- Refrigerator -->
+
+    <a-box
+        position="7.8 1.8 -5.5"
+        width="1.2"
+        height="3.5"
+        depth="1"
+        color="#cfd8dc">
+    </a-box>
+
+    <a-box
+        position="7.5 2 -4.95"
+        width="0.08"
+        height="1"
+        depth="0.05"
+        color="#222222">
+    </a-box>
+
+
+    <!-- =====================================================
+         BEDROOM
+    ====================================================== -->
+
+    <a-text
+        value="MASTER BEDROOM"
+        position="-6 3.8 6.7"
+        align="center"
+        width="5"
+        color="#222222"
+        rotation="0 180 0">
+    </a-text>
+
+
+    <!-- Bed -->
+
+    <a-box
+        position="-6 0.8 5"
+        width="4"
+        height="0.8"
+        depth="5"
+        color="#37474f">
+    </a-box>
+
+    <a-box
+        position="-6 1.3 3"
+        width="4"
+        height="1.5"
+        depth="0.4"
+        color="#455a64">
+    </a-box>
+
+
+    <!-- Mattress -->
+
+    <a-box
+        position="-6 1.25 5"
+        width="3.7"
+        height="0.35"
+        depth="4.7"
+        color="#eeeeee">
+    </a-box>
+
+
+    <!-- Pillows -->
+
+    <a-box
+        position="-6.9 1.5 3.8"
+        width="1.2"
+        height="0.3"
+        depth="0.8"
+        color="#ffffff">
+    </a-box>
+
+    <a-box
+        position="-5.1 1.5 3.8"
+        width="1.2"
+        height="0.3"
+        depth="0.8"
+        color="#ffffff">
+    </a-box>
+
+
+    <!-- Wardrobe -->
+
+    <a-box
+        position="-7.8 2 7"
+        width="2"
+        height="4"
+        depth="0.8"
+        color="#5d4037">
+    </a-box>
+
+
+    <!-- =====================================================
+         BATHROOM
+    ====================================================== -->
+
+    <a-text
+        value="SMART BATHROOM"
+        position="6.5 3.8 6.7"
+        align="center"
+        width="5"
+        color="#222222"
+        rotation="0 180 0">
+    </a-text>
+
+
+    <!-- Bathtub -->
+
+    <a-box
+        position="6.5 0.7 5.8"
+        width="4"
+        height="1"
+        depth="2"
+        color="#eeeeee">
+    </a-box>
+
+    <a-box
+        position="6.5 1.2 5.8"
+        width="3.5"
+        height="0.3"
+        depth="1.5"
+        color="#90caf9">
+    </a-box>
+
+
+    <!-- Sink -->
+
+    <a-cylinder
+        position="8 1.1 3.8"
+        radius="0.7"
+        height="0.3"
+        color="#eeeeee">
+    </a-cylinder>
+
+    <a-cylinder
+        position="8 1.5 3.8"
+        radius="0.08"
+        height="0.8"
+        color="#999999">
+    </a-cylinder>
+
+
+    <!-- Mirror -->
+
+    <a-box
+        position="8 2.5 3.1"
+        width="2"
+        height="2"
+        depth="0.08"
+        color="#80cbc4"
+        material="metalness: 0.8; roughness: 0.1">
+    </a-box>
+
+
+    <!-- =====================================================
+         SMART HOME PANEL
+    ====================================================== -->
+
+    <a-box
+        id="smartPanel"
+        position="0 2 -6.65"
+        width="2.8"
+        height="1.7"
+        depth="0.1"
+        color="#101820">
+    </a-box>
+
+    <a-text
+        value="SMART HOME"
+        position="0 2.35 -6.58"
+        align="center"
+        width="3.5"
+        color="#8fffd0">
+    </a-text>
+
+    <a-text
+        value="LIGHTS  •  CLIMATE  •  SECURITY"
+        position="0 1.95 -6.58"
+        align="center"
+        width="3"
+        color="#ffffff">
+    </a-text>
+
+
+    <!-- =====================================================
+         INTERACTIVE LIGHT BUTTON
+    ====================================================== -->
+
+    <a-box
+        id="lightButton"
+        class="clickable"
+        position="1.0 1.6 -6.55"
+        width="0.5"
+        height="0.5"
+        depth="0.15"
+        color="#00c853">
+    </a-box>
+
+    <a-text
+        value="LIGHT"
+        position="1 1.2 -6.55"
+        align="center"
+        width="1.5"
+        color="#ffffff">
+    </a-text>
+
+
+    <!-- =====================================================
+         FUTURE HOME HOLOGRAM
+    ====================================================== -->
+
+    <a-torus
+        position="0 4 -2"
+        radius="1.2"
+        radius-tubular="0.03"
+        color="#00e5ff"
+        rotation="90 0 0"
+        animation="property: rotation; to: 90 360 0; loop: true; dur: 8000; easing: linear">
+    </a-torus>
+
+    <a-sphere
+        position="0 4 -2"
+        radius="0.35"
+        color="#00e5ff"
+        material="transparent: true; opacity: 0.5"
+        animation="property: scale; to: 1.3 1.3 1.3; direction: alternate; loop: true; dur: 1200">
+    </a-sphere>
+
+
+    <!-- =====================================================
+         GARDEN
+    ====================================================== -->
+
+    <a-box
+        position="0 0 -10"
+        width="18"
+        height="0.15"
+        depth="5"
+        color="#4caf50">
+    </a-box>
+
+
+    <!-- Trees -->
+
+    <a-cylinder
+        position="-7 1 -10"
+        radius="0.3"
+        height="2"
+        color="#795548">
+    </a-cylinder>
+
+    <a-sphere
+        position="-7 2.5 -10"
+        radius="1.5"
+        color="#2e7d32">
+    </a-sphere>
+
+
+    <a-cylinder
+        position="7 1 -10"
+        radius="0.3"
+        height="2"
+        color="#795548">
+    </a-cylinder>
+
+    <a-sphere
+        position="7 2.5 -10"
+        radius="1.5"
+        color="#388e3c">
+    </a-sphere>
+
+
+    <!-- Garden path -->
+
+    <a-box
+        position="0 0.12 -9"
+        width="3"
+        height="0.1"
+        depth="4"
+        color="#bdbdbd">
+    </a-box>
+
+
+    <!-- =====================================================
+         DECORATIVE PLANTS
+    ====================================================== -->
+
+    <a-cylinder
+        position="-1 0.7 -4"
+        radius="0.5"
+        height="1"
+        color="#8d6e63">
+    </a-cylinder>
+
+    <a-sphere
+        position="-1 1.7 -4"
+        radius="0.9"
+        color="#43a047">
+    </a-sphere>
+
+
+    <a-cylinder
+        position="2 0.7 0"
+        radius="0.5"
+        height="1"
+        color="#8d6e63">
+    </a-cylinder>
+
+    <a-sphere
+        position="2 1.7 0"
+        radius="0.9"
+        color="#43a047">
+    </a-sphere>
+
+
+    <!-- =====================================================
+         MEASUREMENT LABELS
+    ====================================================== -->
+
+    <a-entity id="measurements" visible="false">
+
+        <a-text
+            value="18m HOUSE WIDTH"
+            position="0 4 -6.5"
+            align="center"
+            width="6"
+            color="#ffeb3b">
+        </a-text>
+
+        <a-text
+            value="14m HOUSE DEPTH"
+            position="8.5 4 0"
+            rotation="0 -90 0"
+            align="center"
+            width="6"
+            color="#ffeb3b">
+        </a-text>
+
+        <a-text
+            value="5m CEILING"
+            position="-8.5 4 0"
+            rotation="0 90 0"
+            align="center"
+            width="5"
+            color="#ffeb3b">
+        </a-text>
+
+    </a-entity>
+
+
+    <!-- =====================================================
+         CAMERA + VR CONTROLS
+    ====================================================== -->
+
+    <a-entity
+        id="rig"
+        position="0 0.1 -5">
+
+        <!-- Camera -->
+
+        <a-camera
+            id="camera"
+            position="0 1.6 0"
+            look-controls="pointerLockEnabled: true">
+        </a-camera>
+
+
+        <!-- Left Quest Controller -->
+
+        <a-entity
+            id="leftHand"
+            laser-controls="hand: left"
+            raycaster="objects: .clickable"
+            line="color: #00e5ff">
+        </a-entity>
+
+
+        <!-- Right Quest Controller -->
+
+        <a-entity
+            id="rightHand"
+            laser-controls="hand: right"
+            raycaster="objects: .clickable"
+            line="color: #00ff88">
+        </a-entity>
+
+    </a-entity>
+
+
+    <!-- =====================================================
+         ROOM LABELS
+    ====================================================== -->
+
+    <a-text
+        value="FUTURE HOME"
+        position="0 5 -6.5"
+        align="center"
+        width="7"
+        color="#ffffff">
+    </a-text>
+
+
+</a-scene>
+
+
+<!-- =========================================================
+     JAVASCRIPT
+========================================================= -->
+
+<script>
+
+    let lightsOn = true;
+    let wallIndex = 0;
+
+    const wallColors = [
+        "#eeeeee",
+        "#d7e3fc",
+        "#e8f5e9",
+        "#fff3e0",
+        "#f3e5f5",
+        "#263238"
+    ];
+
+
+    /* =====================================================
+       ENTER VR
+    ====================================================== */
+
+    function enterVR() {
+
+        const scene = document.querySelector("a-scene");
+
+        if (scene.is("vr-mode")) {
+            scene.exitVR();
+        } else {
+            scene.enterVR();
+        }
+    }
+
+
+    /* =====================================================
+       TOGGLE LIGHTS
+    ====================================================== */
+
+    function toggleLights() {
+
+        const lights = document.querySelectorAll(".roomLight");
+
+        lightsOn = !lightsOn;
+
+        lights.forEach(light => {
+
+            light.setAttribute(
+                "intensity",
+                lightsOn ? "2" : "0"
+            );
+
+        });
+
+        updateInfo(
+            lightsOn
+            ? "💡 Lights turned ON"
+            : "🌙 Lights turned OFF"
+        );
+    }
+
+
+    /* =====================================================
+       CHANGE WALL COLOR
+    ====================================================== */
+
+    function changeWalls() {
+
+        wallIndex++;
+
+        if (wallIndex >= wallColors.length) {
+            wallIndex = 0;
+        }
+
+        const walls = document.querySelectorAll(".wall");
+
+        walls.forEach(wall => {
+
+            wall.setAttribute(
+                "color",
+                wallColors[wallIndex]
+            );
+
+        });
+
+        updateInfo(
+            "🎨 Wall color changed"
+        );
+    }
+
+
+    /* =====================================================
+       SHOW MEASUREMENTS
+    ====================================================== */
+
+    function showMeasurements() {
+
+        const measurements =
+            document.querySelector("#measurements");
+
+        const current =
+            measurements.getAttribute("visible");
+
+        measurements.setAttribute(
+            "visible",
+            !current
+        );
+
+        updateInfo(
+            current
+            ? "📏 Measurements hidden"
+            : "📏 Measurements displayed"
+        );
+    }
+
+
+    /* =====================================================
+       RESET HOME
+    ====================================================== */
+
+    function resetHome() {
+
+        wallIndex = 0;
+
+        const walls =
+            document.querySelectorAll(".wall");
+
+        walls.forEach(wall => {
+
+            wall.setAttribute(
+                "color",
+                wallColors[0]
+            );
+
+        });
+
+        lightsOn = true;
+
+        const lights =
+            document.querySelectorAll(".roomLight");
+
+        lights.forEach(light => {
+
+            light.setAttribute(
+                "intensity",
+                "2"
+            );
+
+        });
+
+        document
+            .querySelector("#measurements")
+            .setAttribute("visible", false);
+
+        document
+            .querySelector("#rig")
+            .setAttribute(
+                "position",
+                "0 0.1 -5"
+            );
+
+        updateInfo(
+            "🔄 Future home reset"
+        );
+    }
+
+
+    /* =====================================================
+       ROOM TELEPORT
+    ====================================================== */
+
+    function goToRoom(room) {
+
+        const rig =
+            document.querySelector("#rig");
+
+        let position = "0 0.1 -5";
+
+        switch(room) {
+
+            case "living":
+                position = "-5 0.1 -3";
+                break;
+
+            case "kitchen":
+                position = "6 0.1 -3";
+                break;
+
+            case "bedroom":
+                position = "-6 0.1 5";
+                break;
+
+            case "bathroom":
+                position = "6.5 0.1 5.5";
+                break;
+
+            case "garden":
+                position = "0 0.1 -9";
+                break;
+
+            case "entrance":
+                position = "0 0.1 -5";
+                break;
+        }
+
+        rig.setAttribute(
+            "position",
+            position
+        );
+
+        updateInfo(
+            "📍 Exploring: " +
+            room.toUpperCase()
+        );
+    }
+
+
+    /* =====================================================
+       INFORMATION PANEL
+    ====================================================== */
+
+    function updateInfo(message) {
+
+        document
+            .querySelector("#infoPanel")
+            .innerText = message;
+
+        setTimeout(() => {
+
+            document
+                .querySelector("#infoPanel")
+                .innerText =
+                "Future Home Preview • VR Ready";
+
+        }, 3000);
+    }
+
+
+    /* =====================================================
+       INTERACTIVE LIGHT BUTTON
+    ====================================================== */
+
+    document.addEventListener(
+        "DOMContentLoaded",
+        function() {
+
+            const button =
+                document.querySelector("#lightButton");
+
+            button.addEventListener(
+                "click",
+                function() {
+
+                    toggleLights();
+
+                }
+            );
+
+        }
+    );
+
+
+    /* =====================================================
+       KEYBOARD CONTROLS
+    ====================================================== */
+
+    document.addEventListener(
+        "keydown",
+        function(event) {
+
+            switch(event.key.toLowerCase()) {
+
+                case "l":
+                    toggleLights();
+                    break;
+
+                case "c":
+                    changeWalls();
+                    break;
+
+                case "m":
+                    showMeasurements();
+                    break;
+
+                case "r":
+                    resetHome();
+                    break;
+
+                case "1":
+                    goToRoom("living");
+                    break;
+
+                case "2":
+                    goToRoom("kitchen");
+                    break;
+
+                case "3":
+                    goToRoom("bedroom");
+                    break;
+
+                case "4":
+                    goToRoom("bathroom");
+                    break;
+
+                case "5":
+                    goToRoom("garden");
+                    break;
+
+            }
+
+        }
+    );
+
+
+    /* =====================================================
+       VR ENTER EVENT
+    ====================================================== */
+
+    document
+        .querySelector("a-scene")
+        .addEventListener(
+            "enter-vr",
+            function() {
+
+                document
+                    .querySelector("#ui")
+                    .style.display = "none";
+
+                updateInfo(
+                    "🥽 Welcome to your future home!"
+                );
+
+            }
+        );
+
+
+    /* =====================================================
+       VR EXIT EVENT
+    ====================================================== */
+
+    document
+        .querySelector("a-scene")
+        .addEventListener(
+            "exit-vr",
+            function() {
+
+                document
+                    .querySelector("#ui")
+                    .style.display = "block";
+
+                updateInfo(
+                    "VR session ended"
+                );
+
+            }
+        );
+
+</script>
+
+</body>
+</html>
